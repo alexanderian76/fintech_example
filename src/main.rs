@@ -4,6 +4,9 @@ mod money;
 mod store;
 mod models;
 mod services;
+mod handlers;
+
+use std::sync::Arc;
 
 use axum::{extract::{Path, State}, routing::{get, post}, Json, Router};
 use rust_decimal::Decimal;
@@ -15,9 +18,13 @@ use error::AppError;
 use money::{from_minor, to_minor};
 use store::AccountStore;
 
-use crate::{models::{account::{CreateAccountReq, CreateAccountResp}, transfer::{TransferReq, TransferResp}}, services::account_service::{create_account, get_balance, transfer}};
+use crate::{handlers::account::{create_account, get_balance, transfer}, models::{account::{CreateAccountReq, CreateAccountResp}, transfer::{TransferReq, TransferResp}}, services::account_service::AccountService};
 
-
+#[derive(Clone)]
+pub struct AppState {
+    pub account_service: Arc<AccountService>,
+    pub account_store: Arc<AccountStore>
+}
 
 async fn health() -> &'static str { "ok" }
 
@@ -38,7 +45,13 @@ async fn main() {
     let pool = db::init_pool(&db_url).await.expect("db init");
     let clone = pool.clone();
     let clone2 = pool.clone();
-    let store = AccountStore::new(clone);
+
+
+
+    let app_state = AppState {
+        account_service: Arc::new(AccountService::new()),
+        account_store: Arc::new(AccountStore::new(pool))
+    };
     let store2 = AccountStore::new(clone2);
 
     let app = Router::new()
@@ -46,7 +59,7 @@ async fn main() {
         .route("/accounts", post(create_account))
         .route("/accounts/:id/balance", get(get_balance))
         .route("/transfers", post(transfer))
-        .with_state(store);
+        .with_state(app_state);
 
 
 

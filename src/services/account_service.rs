@@ -1,14 +1,23 @@
 
 
+use std::sync::Arc;
+
 use axum::{Json, extract::{Path, State}};
 use rust_decimal::Decimal;
 use serde::Serialize;
 use uuid::Uuid;
 
-use crate::{error::AppError, models::{account::{CreateAccountReq, CreateAccountResp}, transfer::{TransferReq, TransferResp}}, money::to_minor, store::AccountStore};
+use crate::{error::AppError, models::{account::{CreateAccountReq, CreateAccountResp}, balance::BalanceResp, transfer::{TransferReq, TransferResp}}, money::to_minor, store::AccountStore};
 
+pub struct AccountService;
+
+impl AccountService {
+    pub fn new() -> Self {
+        Self
+    }
 pub async fn create_account(
-    State(store): State<AccountStore>,
+    &self,
+    store: Arc<AccountStore>,
     Json(req): Json<CreateAccountReq>,
 ) -> Result<Json<CreateAccountResp>, AppError> {
     let id = req.id.unwrap_or_else(Uuid::new_v4);
@@ -20,12 +29,12 @@ pub async fn create_account(
     Ok(Json(CreateAccountResp { id }))
 }
 
-#[derive(Serialize)]
-pub struct BalanceResp { balance: String }
+
 
 pub async fn get_balance(
-    State(store): State<AccountStore>,
-    Path(id): Path<Uuid>,
+    &self,
+    store: Arc<AccountStore>,
+    id: Uuid,
 ) -> Result<Json<BalanceResp>, AppError> {
     let minor = store.balance(id).await?;
     Ok(Json(BalanceResp { balance: minor.to_string() }))
@@ -34,7 +43,8 @@ pub async fn get_balance(
 
 
 pub async fn transfer(
-    State(store): State<AccountStore>,
+    &self,
+    store: Arc<AccountStore>,
     Json(req): Json<TransferReq>,
 ) -> Result<Json<TransferResp>, AppError> {
     let amount: Decimal = req.get_amount().parse()
@@ -50,4 +60,5 @@ pub async fn transfer(
         status: res.status,
         idempotent_replay: res.idempotent_replay,
     }))
+}
 }
