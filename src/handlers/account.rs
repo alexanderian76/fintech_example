@@ -1,7 +1,6 @@
 // src/api/transfer_handler.rs
-use crate::{CreateAccountReq, error::AppError, models::{balance::{self, BalanceResp}, transfer::{TransferReq, TransferResp}}, money::to_minor};
+use crate::{CreateAccountReq, error::AppError, models::{balance::{BalanceResp}, transfer::{TransferReq, TransferResp}}};
 use axum::{Json, extract::{Path, State}};
-use rust_decimal::Decimal;
 use uuid::Uuid;
 
 use crate::{AppState, models::account::CreateAccountResp};

@@ -9,15 +9,11 @@ mod store;
 use std::sync::Arc;
 
 use axum::{
-    Json, Router, extract::{Path, Request, State}, http::{ StatusCode, header}, middleware::{Next, from_fn_with_state}, response::{IntoResponse, Response}, routing::{get, post},
+ Router, extract::{Request, State}, http::{ StatusCode, header}, middleware::{Next, from_fn_with_state}, response::{Response}, routing::{get, post},
 };
-use rust_decimal::Decimal;
-use serde::{Deserialize, Serialize};
-use tracing_subscriber::EnvFilter;
-use uuid::Uuid;
 
-use error::AppError;
-use money::{from_minor, to_minor};
+use tracing_subscriber::EnvFilter;
+
 use store::AccountStore;
 
 use crate::{
@@ -26,8 +22,7 @@ use crate::{
         token::{get_token, verify_token},
     },
     models::{
-        account::{CreateAccountReq, CreateAccountResp},
-        transfer::{TransferReq, TransferResp},
+        account::{CreateAccountReq}
     },
     services::{account_service::AccountService, token_service::TokenService},
 };
@@ -38,6 +33,16 @@ pub struct AppState {
     pub account_store: Arc<AccountStore>,
     pub token_service: Arc<TokenService>,
 }
+
+// impl Clone for AppState {
+//     fn clone(&self) -> Self {
+//         Self {
+//             account_service: self.account_service.clone(),
+//             account_store: self.account_store.clone(),
+//             token_service: self.token_service.clone(),
+//         }
+//     }
+// }
 
 async fn health() -> &'static str {
     "ok"
@@ -52,7 +57,7 @@ async fn main() {
     let db_url = std::env::var("DATABASE_URL").unwrap_or_else(|_| "sqlite://payments.db".into());
 
     let pool = db::init_pool(&db_url).await.expect("db init");
-    let clone = pool.clone();
+
     let clone2 = pool.clone();
 
     let app_state = AppState {
@@ -81,7 +86,7 @@ pub async fn auth_middleware(
     };
 
     // 2. Валидируем JWT (и проверяем, что это именно access-токен)
-    let claims = TokenService::new().verify_access_token(token)
+    let claims = state.token_service.verify_access_token(token)
         .map_err(|_| StatusCode::UNAUTHORIZED)?;
 
     if claims.typ != "access" {

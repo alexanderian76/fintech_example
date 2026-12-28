@@ -1,7 +1,5 @@
-use std::fs::TryLockError::Error;
 
-use axum::{Json, error_handling::HandleError, extract::{Path, State}, http::{ StatusCode}};
-use uuid::Uuid;
+use axum::{Json, extract::{Path, State}, http::{ StatusCode}};
 
 use crate::{AppState, error::AppError, services::token_service::AccessClaims};
 
@@ -27,7 +25,7 @@ pub async fn verify_token(
         .verify_access_token(token.as_str());
     match res {
         Ok(x) => Ok(Json(x)),
-        Err(x) => Err(StatusCode::UNAUTHORIZED)
+        Err(_) => Err(StatusCode::UNAUTHORIZED)
     }
     //Ok(Json(r))
 }

@@ -9,7 +9,8 @@ pub fn to_minor(d: Decimal) -> Result<i64, String> {
     }
     i64::try_from(scaled).map_err(|_| "amount overflow".into())
 }
-
+/*
 pub fn from_minor(minor: i64) -> Decimal {
     Decimal::from(minor) / Decimal::from(100)
 }
+    */
